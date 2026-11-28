@@ -7,24 +7,24 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#101216" />
 
-  <title>楠梓鳳凰萃 9F｜720° 3D 環景 VR 空間導覽</title>
-  <meta name="description" content="點擊立即在 LINE 中 720° 環視 3D 室內空間，支援觸控滑動、雙指縮放、手機體感陀螺儀與 VR 眼鏡雙眼模式。匠匠工程統籌師 × 繪居設計所" />
+  <title>楠梓鳳凰萃 9F｜720° 寫實渲染 VR 空間導覽</title>
+  <meta name="description" content="點擊立即在 LINE 中 720° 環視寫實渲染 3D 室內空間，支援觸控滑動、雙指縮放、手機體感陀螺儀、VR 眼鏡雙眼模式與原始 3D 即時對比。匠匠工程統籌師 × 繪居設計所" />
 
   <!-- Open Graph / LINE 分享預覽卡片 -->
   <meta property="og:locale" content="zh_TW" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="匠匠工程統籌師 × 繪居設計所" />
   <meta property="og:url" content="https://benson39.github.io/3d720vr/nanzi-fenghuangcui-9f/" />
-  <meta property="og:title" content="楠梓鳳凰萃 9F｜720° 3D 環景 VR 空間導覽" />
-  <meta property="og:description" content="點擊立即 720° 旋轉瀏覽 3D 空間設計！支援手機觸控、縮放、體感陀螺儀與 VR 眼鏡模式・匠匠工程統籌師 × 繪居設計所" />
-  <meta property="og:image" content="https://benson39.github.io/3d720vr/nanzi-fenghuangcui-9f/og-cover.jpg" />
+  <meta property="og:title" content="楠梓鳳凰萃 9F｜720° 寫實渲染 VR 空間導覽" />
+  <meta property="og:description" content="點擊立即 720° 旋轉瀏覽擬真渲染室內空間！支援手機觸控、縮放、體感陀螺儀與 VR 眼鏡模式・匠匠工程統籌師 × 繪居設計所" />
+  <meta property="og:image" content="https://benson39.github.io/3d720vr/nanzi-fenghuangcui-9f/og-cover.jpg?v=2" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="楠梓鳳凰萃 9F｜720° 3D 環景 VR 空間導覽" />
-  <meta name="twitter:description" content="點擊立即 720° 旋轉瀏覽 3D 空間設計・匠匠工程統籌師 × 繪居設計所" />
-  <meta name="twitter:image" content="https://benson39.github.io/3d720vr/nanzi-fenghuangcui-9f/og-cover.jpg" />
+  <meta name="twitter:title" content="楠梓鳳凰萃 9F｜720° 寫實渲染 VR 空間導覽" />
+  <meta name="twitter:description" content="點擊立即 720° 旋轉瀏覽擬真渲染室內空間・匠匠工程統籌師 × 繪居設計所" />
+  <meta name="twitter:image" content="https://benson39.github.io/3d720vr/nanzi-fenghuangcui-9f/og-cover.jpg?v=2" />
 
   <style>
     :root {
@@ -554,9 +554,9 @@
   <div class="hud" id="hud">
     <div class="top-bar">
       <div class="brand-card">
-        <span class="vr-pill">720° VR</span>
+        <span class="vr-pill" id="mode-pill">720° 寫實 VR</span>
         <div class="brand-text">
-          <div class="brand-title">楠梓鳳凰萃 9F｜空間導覽</div>
+          <div class="brand-title">楠梓鳳凰萃 9F｜擬真環景導覽</div>
           <div class="brand-sub">匠匠工程統籌師 × 繪居設計所</div>
         </div>
       </div>
@@ -588,6 +588,11 @@
       </div>
 
       <div class="toolbar">
+        <button class="tool-btn active" id="btn-mode" title="切換「寫實渲染」與「原始 3D 設計稿」即時對比">
+          <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 10.5l-4.8 3.6L17 20l-5-3.4L7 20l1.8-5.9L4 10.5l6.1-1.7z"/></svg>
+          <span id="btn-mode-label">寫實渲染</span>
+        </button>
+
         <button class="tool-btn active" id="btn-autorotate" title="自動環景巡覽">
           <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           <span>自動巡覽</span>
@@ -663,6 +668,9 @@
       const compassLabel = document.getElementById('compass-label');
       const vpButtons = Array.from(document.querySelectorAll('.vp-chip'));
       const btnAutoRotate = document.getElementById('btn-autorotate');
+      const btnMode = document.getElementById('btn-mode');
+      const btnModeLabel = document.getElementById('btn-mode-label');
+      const modePill = document.getElementById('mode-pill');
       const btnGyro = document.getElementById('btn-gyro');
       const btnVR = document.getElementById('btn-vr');
       const btnZoomIn = document.getElementById('btn-zoom-in');
@@ -788,81 +796,150 @@
       const uTanHalfFovLoc = gl.getUniformLocation(program, 'uTanHalfFov');
       const uStereoLoc = gl.getUniformLocation(program, 'uStereo');
 
-      // 建立立方體貼圖
-      const cubeTex = gl.createTexture();
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_CUBE_MAP, cubeTex);
-      gl.uniform1i(uCubeLoc, 0);
-
-      // 6 面對應（已透過像素邊界數學驗證 12 條接縫 0 旋轉 0 鏡像）
+      // 建立立方體貼圖（支援「寫實渲染」與「原始 3D 模型」雙貼圖無縫切換）
       const inlineMap = window.__INLINE_CUBEMAP__ || null;
-      const faces = [
-        { key: 'f', target: gl.TEXTURE_CUBE_MAP_POSITIVE_Z, url: inlineMap ? inlineMap.f : './tiles/f.jpg' },
-        { key: 'r', target: gl.TEXTURE_CUBE_MAP_POSITIVE_X, url: inlineMap ? inlineMap.r : './tiles/r.jpg' },
-        { key: 'b', target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, url: inlineMap ? inlineMap.b : './tiles/b.jpg' },
-        { key: 'l', target: gl.TEXTURE_CUBE_MAP_NEGATIVE_X, url: inlineMap ? inlineMap.l : './tiles/l.jpg' },
-        { key: 'u', target: gl.TEXTURE_CUBE_MAP_POSITIVE_Y, url: inlineMap ? inlineMap.u : './tiles/u.jpg' },
-        { key: 'd', target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, url: inlineMap ? inlineMap.d : './tiles/d.jpg' }
+      if (inlineMap && btnMode) {
+        btnMode.style.display = 'none';
+      }
+
+      const faceTargets = [
+        { key: 'f', target: gl.TEXTURE_CUBE_MAP_POSITIVE_Z },
+        { key: 'r', target: gl.TEXTURE_CUBE_MAP_POSITIVE_X },
+        { key: 'b', target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Z },
+        { key: 'l', target: gl.TEXTURE_CUBE_MAP_NEGATIVE_X },
+        { key: 'u', target: gl.TEXTURE_CUBE_MAP_POSITIVE_Y },
+        { key: 'd', target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Y }
       ];
-
-      // 預先填入 1x1 暗灰底色避免尚未載入時 WebGL 警告
-      const placeholder = new Uint8Array([20, 22, 26, 255]);
-      faces.forEach((f) => {
-        gl.texImage2D(f.target, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, placeholder);
-      });
-
-      let loadedCount = 0;
-      let isReady = false;
-      let failedFaces = 0;
 
       function isPowerOf2(v) {
         return (v & (v - 1)) === 0;
       }
 
-      faces.forEach((face) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          gl.bindTexture(gl.TEXTURE_CUBE_MAP, cubeTex);
-          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-          gl.texImage2D(face.target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-          loadedCount++;
-          const pct = Math.round((loadedCount / faces.length) * 100);
-          loaderPct.textContent = pct + '%';
+      function createCubeTexture() {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
+        const placeholder = new Uint8Array([20, 22, 26, 255]);
+        faceTargets.forEach((f) => {
+          gl.texImage2D(f.target, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, placeholder);
+        });
+        return tex;
+      }
 
-          if (loadedCount === faces.length) {
-            gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-            gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-            gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      const texRendered = createCubeTexture();
+      let texRaw = null;
+      let rawLoaded = false;
+      let rawLoading = false;
+      let currentMode = 'rendered'; // 'rendered' | 'raw'
+      let isReady = false;
 
-            if (isPowerOf2(img.width) && isPowerOf2(img.height)) {
-              gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
-              gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-              const aniso = gl.getExtension('EXT_texture_filter_anisotropic') ||
-                            gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
-              if (aniso) {
-                const maxAniso = Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
-                gl.texParameterf(gl.TEXTURE_CUBE_MAP, aniso.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, texRendered);
+      gl.uniform1i(uCubeLoc, 0);
+
+      function loadCubeSet(tex, urlFn, onProgress, onDone, onError) {
+        let count = 0;
+        let failed = 0;
+        let lastImg = null;
+        faceTargets.forEach((face) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.texImage2D(face.target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+            lastImg = img;
+            count++;
+            if (onProgress) onProgress(count, faceTargets.length);
+            if (count === faceTargets.length) {
+              gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+              gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+              gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+              if (isPowerOf2(lastImg.width) && isPowerOf2(lastImg.height)) {
+                gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
+                gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+                const aniso = gl.getExtension('EXT_texture_filter_anisotropic') ||
+                              gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+                if (aniso) {
+                  const maxAniso = Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
+                  gl.texParameterf(gl.TEXTURE_CUBE_MAP, aniso.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+                }
+              } else {
+                gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
               }
-            } else {
-              gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+              if (onDone) onDone();
             }
+          };
+          img.onerror = () => {
+            failed++;
+            if (failed === 1 && onError) onError();
+          };
+          img.src = urlFn(face.key);
+        });
+      }
 
-            isReady = true;
-            loader.classList.add('hidden');
-            setTimeout(() => hintPill.classList.add('hidden'), 3600);
+      // 預設載入「寫實渲染版」720° 貼圖（附帶版本參數避免 LINE 舊快取）
+      loadCubeSet(
+        texRendered,
+        (k) => inlineMap ? inlineMap[k] : `./tiles/${k}.jpg?v=2`,
+        (c, total) => { loaderPct.textContent = Math.round((c / total) * 100) + '%'; },
+        () => {
+          isReady = true;
+          gl.bindTexture(gl.TEXTURE_CUBE_MAP, texRendered);
+          loader.classList.add('hidden');
+          setTimeout(() => hintPill.classList.add('hidden'), 3600);
+        },
+        () => {
+          loader.classList.add('hidden');
+          errorMsg.textContent = '環景圖片載入失敗，請確認網路連線或重新整理頁面。';
+          errorBox.classList.add('show');
+        }
+      );
+
+      // 切換「寫實渲染」與「原始 3D 設計稿」對比模式
+      if (btnMode) {
+        btnMode.addEventListener('click', () => {
+          if (currentMode === 'rendered') {
+            if (rawLoaded && texRaw) {
+              currentMode = 'raw';
+              gl.bindTexture(gl.TEXTURE_CUBE_MAP, texRaw);
+              btnMode.classList.remove('active');
+              btnModeLabel.textContent = '原始 3D';
+              modePill.textContent = '3D 設計稿';
+              showToast('已切換為「原始 3D 模型」對比模式', 1800);
+            } else if (!rawLoading) {
+              rawLoading = true;
+              showToast('正在載入原始 3D 模型對比圖…', 2000);
+              texRaw = createCubeTexture();
+              loadCubeSet(
+                texRaw,
+                (k) => `./tiles-raw/${k}.jpg`,
+                null,
+                () => {
+                  rawLoading = false;
+                  rawLoaded = true;
+                  currentMode = 'raw';
+                  gl.bindTexture(gl.TEXTURE_CUBE_MAP, texRaw);
+                  btnMode.classList.remove('active');
+                  btnModeLabel.textContent = '原始 3D';
+                  modePill.textContent = '3D 設計稿';
+                  showToast('已切換為「原始 3D 模型」（再點一次回寫實渲染）', 2200);
+                },
+                () => {
+                  rawLoading = false;
+                  showToast('無法載入原始 3D 對比圖', 1800);
+                }
+              );
+            }
+          } else {
+            currentMode = 'rendered';
+            gl.bindTexture(gl.TEXTURE_CUBE_MAP, texRendered);
+            btnMode.classList.add('active');
+            btnModeLabel.textContent = '寫實渲染';
+            modePill.textContent = '720° 寫實 VR';
+            showToast('已切換回「寫實渲染 720° 擬真圖」', 1800);
           }
-        };
-        img.onerror = () => {
-          failedFaces++;
-          if (failedFaces === 1) {
-            loader.classList.add('hidden');
-            errorMsg.textContent = '環景圖片載入失敗，請確認網路連線或重新整理頁面。';
-            errorBox.classList.add('show');
-          }
-        };
-        img.src = face.url;
-      });
+        });
+      }
 
       // 相機狀態（單位：弧度與度）
       const DEG = Math.PI / 180;
@@ -1314,6 +1391,7 @@
         gl.uniform1f(uTanHalfFovLoc, Math.tan((fov * DEG) * 0.5));
         gl.uniform1i(uStereoLoc, vrMode ? 1 : 0);
 
+        gl.bindTexture(gl.TEXTURE_CUBE_MAP, (currentMode === 'raw' && rawLoaded && texRaw) ? texRaw : texRendered);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
         updateCompass(yaw);
       }
