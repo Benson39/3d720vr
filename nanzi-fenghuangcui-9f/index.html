@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#101216" />
+
+  <title>楠梓鳳凰萃 9F｜720° 3D 環景 VR 空間導覽</title>
+  <meta name="description" content="點擊立即在 LINE 中 720° 環視 3D 室內空間，支援觸控滑動、雙指縮放、手機體感陀螺儀與 VR 眼鏡雙眼模式。匠匠工程統籌師 × 繪居設計所" />
+
+  <!-- Open Graph / LINE 分享預覽卡片 -->
+  <meta property="og:locale" content="zh_TW" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="匠匠工程統籌師 × 繪居設計所" />
+  <meta property="og:url" content="https://benson39.github.io/3d720vr/nanzi-fenghuangcui-9f/" />
+  <meta property="og:title" content="楠梓鳳凰萃 9F｜720° 3D 環景 VR 空間導覽" />
+  <meta property="og:description" content="點擊立即 720° 旋轉瀏覽 3D 空間設計！支援手機觸控、縮放、體感陀螺儀與 VR 眼鏡模式・匠匠工程統籌師 × 繪居設計所" />
+  <meta property="og:image" content="https://benson39.github.io/3d720vr/nanzi-fenghuangcui-9f/og-cover.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="楠梓鳳凰萃 9F｜720° 3D 環景 VR 空間導覽" />
+  <meta name="twitter:description" content="點擊立即 720° 旋轉瀏覽 3D 空間設計・匠匠工程統籌師 × 繪居設計所" />
+  <meta name="twitter:image" content="https://benson39.github.io/3d720vr/nanzi-fenghuangcui-9f/og-cover.jpg" />
+
+  <style>
+    :root {
+      --bg: #0f1115;
+      --glass: rgba(16, 18, 24, 0.68);
+      --glass-strong: rgba(16, 18, 24, 0.84);
+      --border: rgba(255, 255, 255, 0.14);
+      --gold: #d8ba8c;
+      --gold-soft: rgba(216, 186, 140, 0.22);
+      --text: #f6f4ef;
+      --muted: rgba(246, 244, 239, 0.72);
+      --line-green: #06c755;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #vr-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #vr-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* 載入畫面 */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: radial-gradient(circle at 50% 42%, #1d212b 0%, #0d0f13 100%);
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(216, 186, 140, 0.2);
+      border-top-color: var(--gold);
+      animation: spin 1s linear infinite;
+      display: grid;
+      place-items: center;
+    }
+    .loader-pct {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+      animation: counterSpin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes counterSpin { to { transform: rotate(-360deg); } }
+    .loader-title {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+    .loader-sub {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    /* HUD 容器 */
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    body.clean-mode .hud {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 頂部列 */
+    .top-bar {
+      position: absolute;
+      top: calc(12px + var(--safe-top));
+      left: calc(12px + var(--safe-left));
+      right: calc(12px + var(--safe-right));
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      max-width: calc(100% - 108px);
+    }
+    .vr-pill {
+      flex-shrink: 0;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      background: var(--gold-soft);
+      border: 1px solid rgba(216, 186, 140, 0.45);
+    }
+    .brand-text {
+      min-width: 0;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* 指南針微件 */
+    .compass-chip {
+      height: 40px;
+      padding: 0 11px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--muted);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .compass-dial {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .compass-needle {
+      width: 0;
+      height: 0;
+      border-left: 3.5px solid transparent;
+      border-right: 3.5px solid transparent;
+      border-bottom: 10px solid var(--gold);
+      transform-origin: 50% 65%;
+      transition: transform 0.06s linear;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+    .icon-btn.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .icon-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 首次滑動手勢提示 */
+    #hint-pill {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: rgba(12, 14, 18, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(216, 186, 140, 0.42);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      pointer-events: none;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    #hint-pill.hidden {
+      opacity: 0;
+      transform: translate(-50%, -44%);
+    }
+    .hint-hand {
+      display: inline-block;
+      color: var(--gold);
+      animation: swipeDemo 1.8s ease-in-out infinite;
+    }
+    @keyframes swipeDemo {
+      0%, 100% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+    }
+
+    /* 底部操作區 */
+    .bottom-dock {
+      position: absolute;
+      left: calc(12px + var(--safe-left));
+      right: calc(12px + var(--safe-right));
+      bottom: calc(14px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* 快速視角切換膠囊 */
+    .viewpoints {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 4px 2px;
+      scrollbar-width: none;
+    }
+    .viewpoints::-webkit-scrollbar { display: none; }
+
+    .vp-chip {
+      flex-shrink: 0;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .vp-chip:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    .vp-chip.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: #fff4df;
+      box-shadow: 0 4px 16px rgba(216, 186, 140, 0.22);
+    }
+
+    /* 主工具列 */
+    .toolbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 16px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .toolbar::-webkit-scrollbar { display: none; }
+
+    .tool-btn {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 54px;
+      height: 48px;
+      padding: 4px 8px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .tool-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .tool-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .tool-btn:active {
+      transform: scale(0.94);
+    }
+    .tool-btn.active {
+      color: var(--gold);
+      background: var(--gold-soft);
+      border-color: rgba(216, 186, 140, 0.48);
+    }
+    .tool-btn.line-btn {
+      color: #c8ffd9;
+    }
+    .tool-btn.line-btn:hover,
+    .tool-btn.line-btn:active {
+      background: rgba(6, 199, 85, 0.22);
+      border-color: rgba(6, 199, 85, 0.55);
+      color: #ffffff;
+    }
+
+    .tool-divider {
+      width: 1px;
+      height: 26px;
+      background: rgba(255, 255, 255, 0.14);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    /* 純淨模式恢復按鈕 & VR 退出按鈕 */
+    #restore-ui-btn {
+      position: fixed;
+      right: calc(14px + var(--safe-right));
+      bottom: calc(18px + var(--safe-bottom));
+      z-index: 30;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--glass-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text);
+      font-size: 12.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+    body.clean-mode #restore-ui-btn {
+      display: flex;
+    }
+
+    #exit-vr-btn {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(216, 186, 140, 0.55);
+      background: rgba(14, 16, 22, 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--gold);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    body.vr-mode #exit-vr-btn {
+      display: flex;
+    }
+    body.vr-mode .hud {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Toast 提示 */
+    #toast {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -8px);
+      z-index: 60;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(18, 20, 26, 0.9);
+      border: 1px solid rgba(216, 186, 140, 0.45);
+      color: var(--text);
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* 錯誤畫面 */
+    #error-box {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      background: #101216;
+      gap: 12px;
+    }
+    #error-box.show { display: flex; }
+
+    @media (max-width: 480px) {
+      .brand-card { padding: 7px 11px; gap: 8px; }
+      .brand-title { font-size: 13px; }
+      .brand-sub { font-size: 10.5px; }
+      .compass-chip span { display: none; }
+      .compass-chip { padding: 0 9px; }
+      .tool-btn { min-width: 48px; height: 46px; font-size: 10px; padding: 4px 5px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="vr-canvas" aria-label="楠梓鳳凰萃 9F 720 度 3D 環景 VR 視窗"></canvas>
+
+  <!-- 載入遮罩 -->
+  <div id="loader">
+    <div class="loader-ring">
+      <span class="loader-pct" id="loader-pct">0%</span>
+    </div>
+    <div class="loader-title">楠梓鳳凰萃 9F</div>
+    <div class="loader-sub">正在載入 720° 3D 環景空間…</div>
+  </div>
+
+  <!-- 主要操作介面 -->
+  <div class="hud" id="hud">
+    <div class="top-bar">
+      <div class="brand-card">
+        <span class="vr-pill">720° VR</span>
+        <div class="brand-text">
+          <div class="brand-title">楠梓鳳凰萃 9F｜空間導覽</div>
+          <div class="brand-sub">匠匠工程統籌師 × 繪居設計所</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="compass-chip" title="目前面向方位">
+          <div class="compass-dial"><div class="compass-needle" id="compass-needle"></div></div>
+          <span id="compass-label">電視牆</span>
+        </div>
+        <button class="icon-btn" id="btn-clean" title="隱藏介面（純淨賞屋）" aria-label="隱藏介面">
+          <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 首次操作手勢提示 -->
+    <div id="hint-pill">
+      <span class="hint-hand">⇄</span>
+      <span>滑動或拖曳畫面，720° 環視空間</span>
+    </div>
+
+    <!-- 底部導覽列與功能鍵 -->
+    <div class="bottom-dock">
+      <div class="viewpoints" id="viewpoints">
+        <button class="vp-chip active" data-yaw="0" data-pitch="0" data-fov="76">客廳電視牆</button>
+        <button class="vp-chip" data-yaw="90" data-pitch="-3" data-fov="76">書桌／走廊</button>
+        <button class="vp-chip" data-yaw="180" data-pitch="-2" data-fov="76">沙發背牆</button>
+        <button class="vp-chip" data-yaw="-90" data-pitch="-3" data-fov="76">玄關／廚房</button>
+      </div>
+
+      <div class="toolbar">
+        <button class="tool-btn active" id="btn-autorotate" title="自動環景巡覽">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span>自動巡覽</span>
+        </button>
+
+        <button class="tool-btn" id="btn-gyro" title="手機陀螺儀體感瀏覽">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="3.8" ry="9"/></svg>
+          <span>體感</span>
+        </button>
+
+        <button class="tool-btn" id="btn-vr" title="VR 眼鏡雙眼分屏模式">
+          <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="3"/><circle cx="8" cy="12" r="2.2"/><circle cx="16" cy="12" r="2.2"/><path d="M10.5 16.5c.8-1.2 2.2-1.2 3 0"/></svg>
+          <span>VR 眼鏡</span>
+        </button>
+
+        <div class="tool-divider"></div>
+
+        <button class="tool-btn" id="btn-zoom-in" title="放大視角">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          <span>放大</span>
+        </button>
+
+        <button class="tool-btn" id="btn-zoom-out" title="縮小廣角">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          <span>廣角</span>
+        </button>
+
+        <button class="tool-btn" id="btn-reset" title="重置回初始視角">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>重置</span>
+        </button>
+
+        <div class="tool-divider"></div>
+
+        <button class="tool-btn line-btn" id="btn-share-line" title="傳送至 LINE 好友或群組">
+          <svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span>LINE 分享</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 純淨模式恢復按鈕 -->
+  <button id="restore-ui-btn" aria-label="顯示操作介面">顯示選單</button>
+
+  <!-- VR 雙眼模式退出按鈕 -->
+  <button id="exit-vr-btn" aria-label="退出 VR 眼鏡模式">✕ 退出 VR 雙眼模式</button>
+
+  <!-- 提示氣泡 -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- WebGL 錯誤備援提示 -->
+  <div id="error-box">
+    <div style="font-size:18px;font-weight:600;color:#d8ba8c;">無法啟動 3D WebGL 畫面</div>
+    <div id="error-msg" style="font-size:14px;color:rgba(255,255,255,0.75);max-width:340px;line-height:1.6;">
+      請嘗試點擊右上角選單選擇「以預設瀏覽器開啟」（Safari 或 Chrome）即可流暢瀏覽 720° 空間。
+    </div>
+  </div>
+
+  <!-- 選用：離線單檔版會在此注入 __INLINE_CUBEMAP__ -->
+  <!-- INLINE_CUBEMAP_PLACEHOLDER -->
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('vr-canvas');
+      const loader = document.getElementById('loader');
+      const loaderPct = document.getElementById('loader-pct');
+      const hintPill = document.getElementById('hint-pill');
+      const toastEl = document.getElementById('toast');
+      const compassNeedle = document.getElementById('compass-needle');
+      const compassLabel = document.getElementById('compass-label');
+      const vpButtons = Array.from(document.querySelectorAll('.vp-chip'));
+      const btnAutoRotate = document.getElementById('btn-autorotate');
+      const btnGyro = document.getElementById('btn-gyro');
+      const btnVR = document.getElementById('btn-vr');
+      const btnZoomIn = document.getElementById('btn-zoom-in');
+      const btnZoomOut = document.getElementById('btn-zoom-out');
+      const btnReset = document.getElementById('btn-reset');
+      const btnClean = document.getElementById('btn-clean');
+      const btnRestoreUI = document.getElementById('restore-ui-btn');
+      const btnExitVR = document.getElementById('exit-vr-btn');
+      const btnShareLine = document.getElementById('btn-share-line');
+      const errorBox = document.getElementById('error-box');
+      const errorMsg = document.getElementById('error-msg');
+
+      // WebGL 初始化
+      const gl = canvas.getContext('webgl', {
+        antialias: true,
+        alpha: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: false
+      }) || canvas.getContext('experimental-webgl');
+
+      if (!gl) {
+        loader.classList.add('hidden');
+        errorBox.classList.add('show');
+        return;
+      }
+
+      // 全螢幕四邊形頂點著色器
+      const vsSource = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = aPos;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      // 精確透視光線追蹤立方體貼圖片段著色器（支援一般模式與 VR 雙眼分屏模式）
+      const fsSource = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform samplerCube uCube;
+        uniform vec3 uForward;
+        uniform vec3 uRight;
+        uniform vec3 uUp;
+        uniform float uAspect;
+        uniform float uTanHalfFov;
+        uniform int uStereo;
+
+        vec4 samplePano(vec2 ndc, float aspect) {
+          vec3 ray = normalize(
+            uForward +
+            ndc.x * aspect * uTanHalfFov * uRight +
+            ndc.y * uTanHalfFov * uUp
+          );
+          return textureCube(uCube, ray);
+        }
+
+        void main() {
+          if (uStereo == 0) {
+            gl_FragColor = samplePano(vUv, uAspect);
+          } else {
+            // 中央分隔線
+            if (abs(vUv.x) < 0.003) {
+              gl_FragColor = vec4(0.04, 0.04, 0.05, 1.0);
+              return;
+            }
+            float isRight = step(0.0, vUv.x);
+            vec2 eyeUv = vec2(
+              isRight > 0.5 ? (vUv.x * 2.0 - 1.0) : (vUv.x * 2.0 + 1.0),
+              vUv.y
+            );
+            // 輕微 VR 鏡片桶狀校正與圓角暗角
+            float r2 = dot(eyeUv, eyeUv);
+            vec2 distUv = eyeUv * (1.0 + 0.11 * r2);
+            if (abs(distUv.x) > 1.02 || abs(distUv.y) > 1.02) {
+              gl_FragColor = vec4(0.03, 0.03, 0.04, 1.0);
+              return;
+            }
+            vec4 col = samplePano(distUv, uAspect * 0.5);
+            float vig = smoothstep(1.32, 0.92, length(eyeUv));
+            gl_FragColor = vec4(col.rgb * mix(0.35, 1.0, vig), 1.0);
+          }
+        }
+      `;
+
+      function compileShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(s) || 'Shader compile error');
+        }
+        return s;
+      }
+
+      const program = gl.createProgram();
+      gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vsSource));
+      gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fsSource));
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program) || 'Program link error');
+      }
+      gl.useProgram(program);
+
+      const quadBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+        -1, -1,  1, -1, -1,  1,
+        -1,  1,  1, -1,  1,  1
+      ]), gl.STATIC_DRAW);
+
+      const aPos = gl.getAttribLocation(program, 'aPos');
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+      const uCubeLoc = gl.getUniformLocation(program, 'uCube');
+      const uForwardLoc = gl.getUniformLocation(program, 'uForward');
+      const uRightLoc = gl.getUniformLocation(program, 'uRight');
+      const uUpLoc = gl.getUniformLocation(program, 'uUp');
+      const uAspectLoc = gl.getUniformLocation(program, 'uAspect');
+      const uTanHalfFovLoc = gl.getUniformLocation(program, 'uTanHalfFov');
+      const uStereoLoc = gl.getUniformLocation(program, 'uStereo');
+
+      // 建立立方體貼圖
+      const cubeTex = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, cubeTex);
+      gl.uniform1i(uCubeLoc, 0);
+
+      // 6 面對應（已透過像素邊界數學驗證 12 條接縫 0 旋轉 0 鏡像）
+      const inlineMap = window.__INLINE_CUBEMAP__ || null;
+      const faces = [
+        { key: 'f', target: gl.TEXTURE_CUBE_MAP_POSITIVE_Z, url: inlineMap ? inlineMap.f : './tiles/f.jpg' },
+        { key: 'r', target: gl.TEXTURE_CUBE_MAP_POSITIVE_X, url: inlineMap ? inlineMap.r : './tiles/r.jpg' },
+        { key: 'b', target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, url: inlineMap ? inlineMap.b : './tiles/b.jpg' },
+        { key: 'l', target: gl.TEXTURE_CUBE_MAP_NEGATIVE_X, url: inlineMap ? inlineMap.l : './tiles/l.jpg' },
+        { key: 'u', target: gl.TEXTURE_CUBE_MAP_POSITIVE_Y, url: inlineMap ? inlineMap.u : './tiles/u.jpg' },
+        { key: 'd', target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, url: inlineMap ? inlineMap.d : './tiles/d.jpg' }
+      ];
+
+      // 預先填入 1x1 暗灰底色避免尚未載入時 WebGL 警告
+      const placeholder = new Uint8Array([20, 22, 26, 255]);
+      faces.forEach((f) => {
+        gl.texImage2D(f.target, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, placeholder);
+      });
+
+      let loadedCount = 0;
+      let isReady = false;
+      let failedFaces = 0;
+
+      function isPowerOf2(v) {
+        return (v & (v - 1)) === 0;
+      }
+
+      faces.forEach((face) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          gl.bindTexture(gl.TEXTURE_CUBE_MAP, cubeTex);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.texImage2D(face.target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          loadedCount++;
+          const pct = Math.round((loadedCount / faces.length) * 100);
+          loaderPct.textContent = pct + '%';
+
+          if (loadedCount === faces.length) {
+            gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+            if (isPowerOf2(img.width) && isPowerOf2(img.height)) {
+              gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
+              gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+              const aniso = gl.getExtension('EXT_texture_filter_anisotropic') ||
+                            gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+              if (aniso) {
+                const maxAniso = Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
+                gl.texParameterf(gl.TEXTURE_CUBE_MAP, aniso.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+              }
+            } else {
+              gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            }
+
+            isReady = true;
+            loader.classList.add('hidden');
+            setTimeout(() => hintPill.classList.add('hidden'), 3600);
+          }
+        };
+        img.onerror = () => {
+          failedFaces++;
+          if (failedFaces === 1) {
+            loader.classList.add('hidden');
+            errorMsg.textContent = '環景圖片載入失敗，請確認網路連線或重新整理頁面。';
+            errorBox.classList.add('show');
+          }
+        };
+        img.src = face.url;
+      });
+
+      // 相機狀態（單位：弧度與度）
+      const DEG = Math.PI / 180;
+      const isPortrait = () => window.innerHeight > window.innerWidth;
+      const defaultFov = () => (isPortrait() ? 82 : 72);
+
+      let yaw = 0;          // 當前水平角（弧度，0=電視牆, +PI/2=右方書桌, PI=沙發, -PI/2=玄關）
+      let pitch = 0;        // 當前仰俯角（弧度）
+      let fov = defaultFov();
+
+      let targetYaw = 0;
+      let targetPitch = 0;
+      let targetFov = fov;
+
+      let autoRotate = true;
+      let gyroEnabled = false;
+      let vrMode = false;
+      let userInteracted = false;
+      let lastInteractionTime = 0;
+
+      // 陀螺儀狀態
+      let gyroBaseYaw = null;
+      let gyroYawOffset = 0;
+
+      // Toast 提示工具
+      let toastTimer = null;
+      function showToast(msg, ms = 2200) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+      }
+
+      // 視窗縮放同步 DPR
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // 角度正規化與最短路徑
+      function wrapPi(rad) {
+        return Math.atan2(Math.sin(rad), Math.cos(rad));
+      }
+
+      function flyTo(degYaw, degPitch, newFov) {
+        autoRotate = false;
+        btnAutoRotate.classList.remove('active');
+        const destYaw = degYaw * DEG;
+        const delta = wrapPi(destYaw - targetYaw);
+        targetYaw = targetYaw + delta;
+        targetPitch = Math.max(-89 * DEG, Math.min(89 * DEG, degPitch * DEG));
+        if (typeof newFov === 'number') {
+          targetFov = Math.max(38, Math.min(105, newFov));
+        }
+        if (gyroEnabled) {
+          gyroBaseYaw = null;
+          gyroYawOffset = targetYaw;
+        }
+        hideHint();
+      }
+
+      function hideHint() {
+        if (!userInteracted) {
+          userInteracted = true;
+          hintPill.classList.add('hidden');
+        }
+        lastInteractionTime = performance.now();
+      }
+
+      // 指標／多指觸控（滑動旋轉 + 雙指縮放）
+      const activePointers = new Map();
+      let isDragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let pinchDist = 0;
+      let pinchStartFov = fov;
+      let lastTapTime = 0;
+
+      function getPinchDistance() {
+        const pts = Array.from(activePointers.values());
+        if (pts.length < 2) return 0;
+        return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        hideHint();
+
+        if (activePointers.size === 1) {
+          isDragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          autoRotate = false;
+          btnAutoRotate.classList.remove('active');
+
+          // 雙擊重置視角
+          const now = performance.now();
+          if (now - lastTapTime < 280) {
+            targetFov = defaultFov();
+            targetPitch = 0;
+            showToast('已恢復標準視角', 1400);
+          }
+          lastTapTime = now;
+        } else if (activePointers.size === 2) {
+          isDragging = false;
+          pinchDist = getPinchDistance();
+          pinchStartFov = targetFov;
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 2) {
+          const dist = getPinchDistance();
+          if (pinchDist > 10 && dist > 10) {
+            const ratio = pinchDist / dist;
+            targetFov = Math.max(38, Math.min(105, pinchStartFov * ratio));
+          }
+          return;
+        }
+
+        if (!isDragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        const radPerPx = (fov * DEG) / Math.max(window.innerHeight, 480);
+        const deltaYaw = -dx * radPerPx * 1.15;
+        const deltaPitch = dy * radPerPx * 1.15;
+
+        if (gyroEnabled) {
+          gyroYawOffset += deltaYaw;
+        } else {
+          targetYaw += deltaYaw;
+          targetPitch = Math.max(-89.2 * DEG, Math.min(89.2 * DEG, targetPitch + deltaPitch));
+        }
+      });
+
+      function onPointerUp(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 1) {
+          const remaining = Array.from(activePointers.values())[0];
+          lastX = remaining.x;
+          lastY = remaining.y;
+          isDragging = true;
+        } else if (activePointers.size === 0) {
+          isDragging = false;
+        }
+      }
+      canvas.addEventListener('pointerup', onPointerUp);
+      canvas.addEventListener('pointercancel', onPointerUp);
+
+      // 滑鼠滾輪縮放
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        hideHint();
+        targetFov = Math.max(38, Math.min(105, targetFov + e.deltaY * 0.045));
+      }, { passive: false });
+
+      // 鍵盤方向鍵操作（桌機友善）
+      window.addEventListener('keydown', (e) => {
+        const step = 10 * DEG;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          autoRotate = false; btnAutoRotate.classList.remove('active');
+          targetYaw -= step;
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          autoRotate = false; btnAutoRotate.classList.remove('active');
+          targetYaw += step;
+        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+          targetPitch = Math.min(89 * DEG, targetPitch + step * 0.7);
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          targetPitch = Math.max(-89 * DEG, targetPitch - step * 0.7);
+        } else if (e.key === '+' || e.key === '=') {
+          targetFov = Math.max(38, targetFov - 8);
+        } else if (e.key === '-') {
+          targetFov = Math.min(105, targetFov + 8);
+        } else if (e.key === 'r' || e.key === 'R') {
+          flyTo(0, 0, defaultFov());
+        } else if (e.key === 'Escape' && vrMode) {
+          toggleVR(false);
+        }
+      });
+
+      // 手機陀螺儀體感計算（使用四元數轉換避免萬向鎖，正確處理直立／橫持螢幕）
+      function multiplyQuat(a, b) {
+        return [
+          a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1],
+          a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
+          a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3],
+          a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]
+        ];
+      }
+
+      function quatFromAxisAngle(ax, ay, az, angle) {
+        const s = Math.sin(angle * 0.5);
+        return [ax * s, ay * s, az * s, Math.cos(angle * 0.5)];
+      }
+
+      function rotateVecByQuat(v, q) {
+        const [x, y, z] = v;
+        const [qx, qy, qz, qw] = q;
+        const ix = qw * x + qy * z - qz * y;
+        const iy = qw * y + qz * x - qx * z;
+        const iz = qw * z + qx * y - qy * x;
+        const iw = -qx * x - qy * y - qz * z;
+        return [
+          ix * qw + iw * -qx + iy * -qz - iz * -qy,
+          iy * qw + iw * -qy + iz * -qx - ix * -qz,
+          iz * qw + iw * -qz + ix * -qy - iy * -qx
+        ];
+      }
+
+      let gyroDataReceived = false;
+      function handleDeviceOrientation(ev) {
+        if (!gyroEnabled || ev.alpha === null || ev.beta === null || ev.gamma === null) return;
+        gyroDataReceived = true;
+
+        const alpha = ev.alpha * DEG;
+        const beta = ev.beta * DEG;
+        const gamma = ev.gamma * DEG;
+        const screenAngle = ((screen.orientation && typeof screen.orientation.angle === 'number')
+          ? screen.orientation.angle
+          : (window.orientation || 0)) * DEG;
+
+        // Z-X'-Y'' 裝置姿態四元數
+        const qZ = quatFromAxisAngle(0, 0, 1, alpha);
+        const qX = quatFromAxisAngle(1, 0, 0, beta);
+        const qY = quatFromAxisAngle(0, 1, 0, gamma);
+        let q = multiplyQuat(multiplyQuat(qZ, qX), qY);
+
+        // 補償螢幕旋轉方向
+        q = multiplyQuat(q, quatFromAxisAngle(0, 0, 1, -screenAngle));
+
+        // 裝置背面鏡頭方向在裝置座標系為 (0, 0, -1)
+        const dir = rotateVecByQuat([0, 0, -1], q);
+        // 世界座標中：水平面為 (dir[0], dir[1])，垂直高度為 dir[2]
+        const rawPitch = Math.asin(Math.max(-0.999, Math.min(0.999, dir[2])));
+        const rawYaw = Math.atan2(dir[0], dir[1]);
+
+        if (gyroBaseYaw === null) {
+          gyroBaseYaw = rawYaw;
+          gyroYawOffset = yaw;
+        }
+        const deltaYaw = wrapPi(rawYaw - gyroBaseYaw);
+        const nextYaw = gyroYawOffset + deltaYaw;
+        targetYaw = targetYaw + wrapPi(nextYaw - targetYaw);
+        targetPitch = Math.max(-89 * DEG, Math.min(89 * DEG, rawPitch));
+      }
+
+      async function enableGyro(silentIfUnavailable = false) {
+        if (typeof DeviceOrientationEvent === 'undefined') {
+          if (!silentIfUnavailable) showToast('此裝置不支援陀螺儀體感');
+          return false;
+        }
+        try {
+          if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (res !== 'granted') {
+              showToast('請允許動作與方向感測器權限以使用體感');
+              return false;
+            }
+          }
+        } catch (err) {
+          if (!silentIfUnavailable) showToast('無法啟用體感權限，請改用觸控滑動');
+          return false;
+        }
+
+        gyroEnabled = true;
+        gyroBaseYaw = null;
+        gyroDataReceived = false;
+        autoRotate = false;
+        btnAutoRotate.classList.remove('active');
+        btnGyro.classList.add('active');
+        window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+        showToast('已開啟體感模式，移動手機即可環視空間');
+
+        setTimeout(() => {
+          if (gyroEnabled && !gyroDataReceived) {
+            showToast('偵測不到陀螺儀感測器（桌機請直接拖曳畫面）', 2600);
+            disableGyro(true);
+          }
+        }, 1200);
+        return true;
+      }
+
+      function disableGyro(silent = false) {
+        gyroEnabled = false;
+        btnGyro.classList.remove('active');
+        window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
+        if (!silent) showToast('已關閉體感模式');
+      }
+
+      async function toggleVR(forceState) {
+        const next = typeof forceState === 'boolean' ? forceState : !vrMode;
+        vrMode = next;
+        document.body.classList.toggle('vr-mode', vrMode);
+        btnVR.classList.toggle('active', vrMode);
+
+        if (vrMode) {
+          autoRotate = false;
+          btnAutoRotate.classList.remove('active');
+          targetFov = 86;
+          if (!gyroEnabled) {
+            await enableGyro(true);
+          }
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+          showToast('已切換 VR 雙眼模式，建議將手機橫放使用', 2800);
+        } else {
+          targetFov = defaultFov();
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        }
+      }
+
+      // 按鈕事件綁定
+      vpButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          flyTo(Number(btn.dataset.yaw), Number(btn.dataset.pitch), Number(btn.dataset.fov));
+          vpButtons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      btnAutoRotate.addEventListener('click', () => {
+        if (gyroEnabled) disableGyro(true);
+        autoRotate = !autoRotate;
+        btnAutoRotate.classList.toggle('active', autoRotate);
+        showToast(autoRotate ? '已開啟自動環景巡覽' : '已暫停自動巡覽', 1500);
+      });
+
+      btnGyro.addEventListener('click', () => {
+        if (gyroEnabled) disableGyro();
+        else enableGyro();
+      });
+
+      btnVR.addEventListener('click', () => toggleVR());
+      btnExitVR.addEventListener('click', () => toggleVR(false));
+
+      btnZoomIn.addEventListener('click', () => {
+        hideHint();
+        targetFov = Math.max(38, targetFov - 10);
+      });
+      btnZoomOut.addEventListener('click', () => {
+        hideHint();
+        targetFov = Math.min(105, targetFov + 10);
+      });
+      btnReset.addEventListener('click', () => {
+        if (gyroEnabled) disableGyro(true);
+        flyTo(0, 0, defaultFov());
+        showToast('已重置回客廳電視牆視角', 1600);
+      });
+
+      btnClean.addEventListener('click', () => {
+        document.body.classList.add('clean-mode');
+      });
+      btnRestoreUI.addEventListener('click', () => {
+        document.body.classList.remove('clean-mode');
+      });
+
+      btnShareLine.addEventListener('click', async () => {
+        const shareUrl = location.href.startsWith('http')
+          ? location.href
+          : 'https://benson39.github.io/3d720vr/nanzi-fenghuangcui-9f/';
+        const shareText = '【楠梓鳳凰萃 9F｜720° 3D 環景 VR 空間導覽】\n點擊立即滑動環視完整空間設計：\n' + shareUrl;
+
+        // 行動端優先直接喚起 LINE 分享視窗，桌機或無法喚起時自動複製連結
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+        if (isMobile) {
+          window.location.href = 'https://line.me/R/share?text=' + encodeURIComponent(shareText);
+        } else {
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            showToast('已複製 VR 連結！直接貼上到 LINE 即可瀏覽', 2600);
+          } catch (_) {
+            window.open('https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl), '_blank', 'noopener');
+          }
+        }
+      });
+
+      // 依目前角度更新指南針與對應空間標籤
+      function updateCompass(radYaw) {
+        const deg = ((radYaw / DEG) % 360 + 360) % 360;
+        compassNeedle.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+
+        let label = '電視牆';
+        let activeIdx = 0;
+        if (deg >= 45 && deg < 135) {
+          label = '書桌區';
+          activeIdx = 1;
+        } else if (deg >= 135 && deg < 225) {
+          label = '沙發區';
+          activeIdx = 2;
+        } else if (deg >= 225 && deg < 315) {
+          label = '玄關區';
+          activeIdx = 3;
+        }
+        if (compassLabel.textContent !== label) {
+          compassLabel.textContent = label;
+          vpButtons.forEach((b, i) => b.classList.toggle('active', i === activeIdx));
+        }
+      }
+
+      // 主渲染迴圈
+      let lastTime = performance.now();
+      function render(now) {
+        requestAnimationFrame(render);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (!isReady) return;
+
+        if (autoRotate && !isDragging && !gyroEnabled) {
+          targetYaw += 0.11 * dt;
+        }
+
+        // 平滑慣性阻尼
+        const ease = 1 - Math.exp(-10.5 * dt);
+        yaw += (targetYaw - yaw) * ease;
+        pitch += (targetPitch - pitch) * ease;
+        fov += (targetFov - fov) * ease;
+
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+        // 標準右手／OpenGL 內視立方體貼圖攝影機基底（完全吻合 VR_f/r/b/l/u/d 六面）
+        const fx = sy * cp,  fy = sp,  fz = cy * cp;
+        const rx = cy,       ry = 0,   rz = -sy;
+        const ux = -sy * sp, uy = cp,  uz = -cy * sp;
+
+        gl.uniform3f(uForwardLoc, fx, fy, fz);
+        gl.uniform3f(uRightLoc, rx, ry, rz);
+        gl.uniform3f(uUpLoc, ux, uy, uz);
+        gl.uniform1f(uAspectLoc, canvas.width / canvas.height);
+        gl.uniform1f(uTanHalfFovLoc, Math.tan((fov * DEG) * 0.5));
+        gl.uniform1i(uStereoLoc, vrMode ? 1 : 0);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        updateCompass(yaw);
+      }
+
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
